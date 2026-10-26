@@ -1,0 +1,48 @@
+--- a/oreo/clone-detector/src/com/mondego/models/Block.java
++++ b/oreo/clone-detector/src/com/mondego/models/Block.java
+@@ -239,9 +239,11 @@
+     }
+ 
+     public String getMethodIdentifier() {
++        // projectName holds the absolute file path (see CustomVisitor.generateInputForOreo).
++        // Emit: absPath,startLine,endLine so Predictor writes CSV-friendly absolute pairs.
+         StringBuilder methodIdentifier = new StringBuilder("");
+         String sep =",";
+-        return methodIdentifier.append(projectName).append(sep).append(fileName).append(sep).append(startLine)
++        return methodIdentifier.append(projectName).append(sep).append(startLine)
+                 .append(sep).append(endLine).toString();
+     }
+ }
+--- a/oreo/java-parser/src/uci/mondego/CustomVisitor.java
++++ b/oreo/java-parser/src/uci/mondego/CustomVisitor.java
+@@ -141,7 +141,8 @@
+ 
+         StringBuilder stopwordsActionTokenString = new StringBuilder("");
+         String methodNameActionString = "";
+-        metadataString.append(collector._path.getParent().getFileName()).append(internalSeparator)
++        // Absolute file path: the parent folder name alone is ambiguous across repositories.
++        metadataString.append(collector._path.toAbsolutePath().normalize().toString()).append(internalSeparator)
+                 .append(collector._path.getFileName()).append(internalSeparator).append(collector.START_LINE)
+                 .append(internalSeparator).append(collector.END_LINE).append(internalSeparator)
+                 .append(collector._methodName).append(internalSeparator).append(collector.NTOKENS)
+--- a/oreo/java-parser/src/uci/mondego/DirExplorer.java
++++ b/oreo/java-parser/src/uci/mondego/DirExplorer.java
+@@ -28,7 +28,7 @@
+                 }
+             }
+             if (file.isDirectory()) {
+-                results.addAll(finder(file.getName()));
++                results.addAll(finder(file.getAbsolutePath()));
+             }
+         }
+ 
+--- a/oreo/clone-detector/replacenodeprefix.sh
++++ b/oreo/clone-detector/replacenodeprefix.sh
+@@ -14,6 +14,6 @@
+   echo $replace_text
+   echo $replace_log4_text
+ 
+-  sed -i -e "s/$src_text/$replace_text/g" $foldername/sourcerer-cc.properties
++  sed -i -e "s/$src_text/$replace_text/g" -e "s/\${NODE_PREFIX}/NODE_$i/g" $foldername/sourcerer-cc.properties
+   sed -i -e "s/$src_log4_text/$replace_log4_text/g" $foldername/log4j2.xml
+ done

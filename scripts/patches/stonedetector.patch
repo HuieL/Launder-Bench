@@ -1,0 +1,91 @@
+--- a/config/default.properties
++++ b/config/default.properties
+@@ -1,4 +1,4 @@
+-THREADSIZE=3
++THREADSIZE=8
+ 
+ //METRIC=[NW,LEVENSHTEIN,LCS]
+ METRIC=LCS
+@@ -12,9 +12,9 @@
+ 
+ THRESHOLD=0.3f
+ 
+-MINFUNCTIONSIZE=15
++MINFUNCTIONSIZE=10
+ 
+-USEFUNCTIONNAMES=true
++USEFUNCTIONNAMES=false
+ 
+ UPPERFACTOR=1.7f
+ 
+--- a/src/main/java/org/fsu/codeclones/MethodInfo.java
++++ b/src/main/java/org/fsu/codeclones/MethodInfo.java
+@@ -9,6 +9,7 @@
+ public class MethodInfo {
+     public String subDir;
+     public String fileName;
++    public String filePath;
+     public int startLine;
+     public int endLine;
+ 
+@@ -24,8 +25,11 @@
+ 
+ 
+     public MethodInfo(CtExecutable m, Path currentFile) {
+-        this.subDir = currentFile.getParent().getFileName().toString();
+-        this.fileName = currentFile.getFileName().toString();
++        Path absolutePath = currentFile.toAbsolutePath().normalize();
++        Path absoluteParent = absolutePath.getParent();
++        this.subDir = absoluteParent != null ? absoluteParent.toString() : absolutePath.toString();
++        this.fileName = absolutePath.getFileName().toString();
++        this.filePath = absolutePath.toString();
+         this.startLine = m.getPosition().getLine();
+         this.endLine = m.getPosition().getEndLine();
+         for (CtAnnotation annotation : m.getAnnotations())
+@@ -38,6 +42,7 @@
+     public MethodInfo(String subFolder,String name, int startLine,int endLine) {
+         this.subDir = subFolder;
+         this.fileName = name;
++        this.filePath = (subFolder == null || subFolder.isEmpty()) ? name : subFolder + "/" + name;
+         this.startLine = startLine;
+         this.endLine = endLine;
+     }
+@@ -51,6 +56,7 @@
+         return startLine == that.startLine &&
+                 endLine == that.endLine &&
+                 Objects.equals(subDir, that.subDir) &&
+-                Objects.equals(fileName, that.fileName);
++                Objects.equals(fileName, that.fileName) &&
++                Objects.equals(filePath, that.filePath);
+     }
+ }
+--- a/src/main/java/org/dlr/foobar/SpoonBigCloneBenchDriver.java
++++ b/src/main/java/org/dlr/foobar/SpoonBigCloneBenchDriver.java
+@@ -374,9 +374,10 @@
+                                         (cf_2.info.startLine > cf_1.info.startLine && cf_2.info.endLine < cf_1.info.endLine)))
+                             continue;
+                         StringBuilder builder = new StringBuilder();
+-                        builder.append(cf_1.info.subDir)
+-                                .append(",")
+-                                .append(cf_1.info.fileName);
++                        String path1 = cf_1.info.filePath != null && !cf_1.info.filePath.isEmpty()
++                                ? cf_1.info.filePath
++                                : cf_1.info.subDir + "/" + cf_1.info.fileName;
++                        builder.append(path1);
+                        if (!(Environment.BYTECODEBASED && !Environment.STUBBERPROCESSING))
+                                 builder.append(",")
+                                 .append(cf_1.info.startLine)
+@@ -384,9 +385,10 @@
+                                 .append(cf_1.info.endLine);
+                        String part1 =builder.toString();
+                                builder = new StringBuilder();
+-                       builder.append(cf_2.info.subDir)
+-                                .append(",")
+-                                .append(cf_2.info.fileName);
++                        String path2 = cf_2.info.filePath != null && !cf_2.info.filePath.isEmpty()
++                                ? cf_2.info.filePath
++                                : cf_2.info.subDir + "/" + cf_2.info.fileName;
++                        builder.append(path2);
+                        if (!(Environment.BYTECODEBASED && !Environment.STUBBERPROCESSING))
+                            builder.append(",")
+                                 .append(cf_2.info.startLine)

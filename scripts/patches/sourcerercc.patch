@@ -1,0 +1,11 @@
+--- a/clone-detector/build.xml
++++ b/clone-detector/build.xml
+@@ -28,7 +28,7 @@
+     <target name="compile">
+         <mkdir dir="${classes.dir}"/>
+         <mkdir dir="${jar.dir}"/>
+-        <javac encoding="utf-8" source="1.7" target="1.7" debug ="true" includeantruntime="false" srcdir="${src.dir}" destdir="${classes.dir}">
++        <javac encoding="utf-8" source="1.8" target="1.8" debug ="true" includeantruntime="false" srcdir="${src.dir}" destdir="${classes.dir}">
+             <classpath>
+                <fileset dir="${lib}">
+                   <include name="**/*.jar" />
